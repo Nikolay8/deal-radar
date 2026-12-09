@@ -9,6 +9,14 @@ No account, no password, no API key: it only reads public store data.
 > Valve Corporation. "Steam" is a trademark of Valve Corporation. Game names, images and trailers belong to their
 > respective owners and are loaded directly from Steam's servers.
 
+![Deal Radar demo: hovering a cover opens an info card with the trailer](docs/demo.gif)
+
+## Screenshots
+
+| All discounts | Filters | Info card with trailer |
+| --- | --- | --- |
+| <img src="docs/screenshot-list.png" alt="List of all discounted games" width="320"> | <img src="docs/screenshot-filters.png" alt="Price and release year filters applied" width="320"> | <img src="docs/screenshot-card.png" alt="Hover info card with trailer, description and price" width="320"> |
+
 ## Features
 
 - Every game that is currently on sale, sorted by popularity (more than 19,000 at the time of writing)
