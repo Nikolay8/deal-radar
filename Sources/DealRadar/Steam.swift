@@ -13,6 +13,7 @@ struct Deal: Identifiable, Hashable {
     let previewURL: URL?   // short store trailer ("microtrailer", mp4)
     let trailerURL: URL?   // full trailer (HLS), preferred for the info card
     let summary: String?
+    let screenshotURLs: [URL]   // up to 4 extra screenshots (600x338 thumbnails)
     var storeURL: URL { URL(string: "https://store.steampowered.com/app/\(id)")! }
 }
 
@@ -29,7 +30,7 @@ enum Steam {
         return data
     }
 
-    private static let dataRequest: [String: Any] = ["include_release": true, "include_assets": true, "include_trailers": true, "include_basic_info": true]
+    private static let dataRequest: [String: Any] = ["include_release": true, "include_assets": true, "include_trailers": true, "include_basic_info": true, "include_screenshots": true]
 
     private static func url(_ endpoint: String, _ input: [String: Any]) throws -> URL {
         let json = String(decoding: try JSONSerialization.data(withJSONObject: input), as: UTF8.self)
@@ -116,8 +117,10 @@ enum Steam {
         struct Highlight: Decodable { let microtrailer: [Micro]?; let adaptive_trailers: [Adaptive]? }
         struct Basic: Decodable { let short_description: String? }
         struct Trailers: Decodable { let highlights: [Highlight]? }
+        struct Shot: Decodable { let filename: String? }
+        struct Shots: Decodable { let all_ages_screenshots: [Shot]? }
         struct Assets: Decodable { let asset_url_format: String?; let header: String? }
-        let basic_info: Basic?; let trailers: Trailers?; let assets: Assets?
+        let basic_info: Basic?; let trailers: Trailers?; let assets: Assets?; let screenshots: Shots?
         let appid: Int?; let name: String?; let best_purchase_option: Opt?; let release: Rel?
     }
 
@@ -134,11 +137,17 @@ enum Steam {
         let trailers = "https://video.akamai.steamstatic.com/store_trailers/"
         let microFile = i.trailers?.highlights?.compactMap { $0.microtrailer?.first { $0.type == "video/mp4" }?.filename }.first
         let hlsPath = i.trailers?.highlights?.compactMap { $0.adaptive_trailers?.first { $0.encoding == "hls_h264" }?.cdn_path }.first
+        let shots: [URL] = (i.screenshots?.all_ages_screenshots ?? []).prefix(4).compactMap { sh in
+            guard let f = sh.filename else { return nil }
+            // "…/ss_<hash>.jpg?t=…" -> "…/ss_<hash>.600x338.jpg?t=…" (small thumbnail instead of the full-size image)
+            let thumb = f.replacingOccurrences(of: ".jpg", with: ".600x338.jpg")
+            return URL(string: "https://shared.akamai.steamstatic.com/store_item_assets/" + thumb)
+        }
         return Deal(id: id, name: name, discountPct: pct,
                     finalText: o.formatted_final_price ?? "—", originalText: o.formatted_original_price,
                     finalCents: Int(o.final_price_in_cents ?? "") ?? 0, endDate: end, year: year, imageURL: img,
                     previewURL: microFile.flatMap { URL(string: trailers + $0) },
                     trailerURL: hlsPath.flatMap { URL(string: trailers + $0) },
-                    summary: i.basic_info?.short_description)
+                    summary: i.basic_info?.short_description, screenshotURLs: shots)
     }
 }

@@ -103,7 +103,14 @@ struct ContentView: View {
         return d
     }
 
+    /// How many extra screenshots fit next to the cover: none in a normal window, 3-4 in full screen.
+    private func shotCount(width: CGFloat) -> Int { max(0, min(4, Int((width - 850) / 186))) }
+
     var body: some View {
+        GeometryReader { geo in content(geo) }
+    }
+
+    private func content(_ geo: GeometryProxy) -> some View {
         VStack(spacing: 0) {
             filters.padding(10)
             Divider()
@@ -114,7 +121,7 @@ struct ContentView: View {
             } else {
                 List {
                     ForEach(shown) { deal in
-                        DealRow(deal: deal, s: m.s, locale: m.lang.locale)
+                        DealRow(deal: deal, s: m.s, locale: m.lang.locale, shotCount: shotCount(width: geo.size.width))
                             .listRowSeparator(.visible)
                             .listRowSeparatorTint(Color.primary.opacity(0.15))
                             .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
@@ -210,10 +217,18 @@ struct DealRow: View {
     let deal: Deal
     let s: Strings
     let locale: Locale
+    var shotCount = 0
     var body: some View {
         Button { NSWorkspace.shared.open(deal.storeURL) } label: {
             HStack(spacing: 12) {
                 HoverPreview(deal: deal, s: s, locale: locale)
+                if shotCount > 0 {
+                    HStack(spacing: 8) {
+                        ForEach(Array(deal.screenshotURLs.prefix(shotCount).enumerated()), id: \.offset) { _, url in
+                            ShotThumb(url: url)
+                        }
+                    }
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(deal.name).font(.title3.weight(.semibold)).lineLimit(3)
                     if let y = deal.year { Text(String(y)).font(.callout).foregroundStyle(.secondary) }
@@ -363,4 +378,28 @@ struct PlayerSurface: NSViewRepresentable {
         return v
     }
     func updateNSView(_ v: NSView, context: Context) {}
+}
+
+/// Small screenshot in the row; hovering it opens a popover with a ~3x larger copy.
+struct ShotThumb: View {
+    let url: URL
+    @State private var hovering = false
+    @State private var showBig = false
+
+    var body: some View {
+        AsyncImage(url: url) { $0.resizable().aspectRatio(contentMode: .fill) } placeholder: { Color.gray.opacity(0.2) }
+            .frame(width: 178, height: 100).clipShape(RoundedRectangle(cornerRadius: 5))
+            .onHover { hovering = $0 }
+            .task(id: hovering) {
+                if hovering {
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    if !Task.isCancelled { showBig = true }
+                } else { showBig = false }
+            }
+            .popover(isPresented: $showBig, arrowEdge: .bottom) {
+                // the 600x338 thumbnail is already loaded, so the larger view opens instantly
+                AsyncImage(url: url) { $0.resizable().aspectRatio(contentMode: .fit) } placeholder: { ProgressView() }
+                    .frame(width: 600, height: 338).background(.black)
+            }
+    }
 }
