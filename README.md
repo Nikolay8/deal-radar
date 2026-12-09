@@ -9,7 +9,7 @@ No account, no password, no API key: it only reads public store data.
 > Valve Corporation. "Steam" is a trademark of Valve Corporation. Game names, images and trailers belong to their
 > respective owners and are loaded directly from Steam's servers.
 
-![Deal Radar demo: hovering a cover opens an info card with the trailer](docs/demo.gif)
+![Deal Radar demo: info card with trailer and enlarged screenshots on hover](docs/demo.gif)
 
 ## Screenshots
 
