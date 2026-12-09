@@ -17,13 +17,20 @@ No account, no password, no API key: it only reads public store data.
 | --- | --- | --- |
 | <img src="docs/screenshot-list.png" alt="List of all discounted games" width="320"> | <img src="docs/screenshot-filters.png" alt="Price and release year filters applied" width="320"> | <img src="docs/screenshot-card.png" alt="Hover info card with trailer, description and price" width="320"> |
 
+### Full screen: extra screenshots with hover zoom
+
+<img src="docs/screenshot-fullscreen.png" alt="Full-screen mode with four extra screenshots per game" width="900">
+
+<img src="docs/screenshot-zoom.png" alt="Hovering a screenshot opens an enlarged copy" width="900">
+
 ## Features
 
 - Every game that is currently on sale, sorted by popularity (more than 19,000 at the time of writing)
 - Search across **all** discounted games, not just the ones already loaded
-- Filters: price range, minimum discount, genre, release year, price region
+- Filters: price range, minimum discount, genre, release year, price region (52 regions, shown with full country names)
 - Sorting: popular, by discount, cheapest, most expensive, by name
 - Hover a cover to open an info card: trailer (with a mute button), description, price and discount end date
+- In a wide window or full screen, 3–4 more screenshots of each game appear next to the cover; hover one to see it enlarged
 - Click a game to open its Steam store page
 - Ukrainian and English interface (switch in the top-left corner)
 - Auto-refresh every 30 minutes
