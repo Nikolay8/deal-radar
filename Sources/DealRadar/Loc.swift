@@ -23,7 +23,7 @@ struct Strings {
     static let uk = Strings(
         windowTitle: "Deal Radar",
         price: "Ціна", from: "від", to: "до", discountFrom: "Знижка від", anyDiscount: "Будь-яка",
-        region: "Регіон цін", genre: "Жанр", allGenres: "Усі жанри", releaseYear: "Рік випуску",
+        region: "Регіон", genre: "Жанр", allGenres: "Усі жанри", releaseYear: "Рік випуску",
         resetFilters: "Скинути фільтри", language: "Мова",
         sortPopular: "Популярні", sortDiscount: "За знижкою", sortPriceAsc: "Дешевші", sortPriceDesc: "Дорожчі", sortName: "За назвою",
         errorTitle: "Не вдалося завантажити знижки", emptyTitle: "Нічого не знайдено",
@@ -38,7 +38,7 @@ struct Strings {
     static let en = Strings(
         windowTitle: "Deal Radar",
         price: "Price", from: "from", to: "to", discountFrom: "Discount from", anyDiscount: "Any",
-        region: "Price region", genre: "Genre", allGenres: "All genres", releaseYear: "Release year",
+        region: "Region", genre: "Genre", allGenres: "All genres", releaseYear: "Release year",
         resetFilters: "Reset filters", language: "Language",
         sortPopular: "Popular", sortDiscount: "By discount", sortPriceAsc: "Cheapest", sortPriceDesc: "Most expensive", sortName: "By name",
         errorTitle: "Could not load deals", emptyTitle: "Nothing found",

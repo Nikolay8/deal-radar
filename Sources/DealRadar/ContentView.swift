@@ -17,7 +17,15 @@ enum Sort: CaseIterable {
 
 let genreIDs = [19, 21, 122, 9, 599, 492, 597, 699, 701, 1664, 1667, 1774, 1695, 1662, 1685]
 
-let regions: [(code: String, symbol: String)] = [("UA", "₴"), ("PL", "zł"), ("US", "$"), ("DE", "€"), ("GB", "£"), ("TR", "₺"), ("KZ", "₸"), ("CZ", "Kč")]
+let regions: [(code: String, symbol: String)] = [
+    ("UA", "₴"), ("PL", "zł"), ("US", "$"), ("GB", "£"), ("DE", "€"), ("FR", "€"), ("ES", "€"), ("IT", "€"),
+    ("NL", "€"), ("PT", "€"), ("AT", "€"), ("BE", "€"), ("FI", "€"), ("IE", "€"), ("GR", "€"),
+    ("CZ", "Kč"), ("HU", "Ft"), ("RO", "lei"), ("BG", "лв"), ("SE", "kr"), ("NO", "kr"), ("DK", "kr"), ("CH", "CHF"),
+    ("TR", "₺"), ("KZ", "₸"), ("RU", "₽"), ("IL", "₪"), ("AE", "AED"), ("SA", "SR"),
+    ("CA", "CA$"), ("MX", "MXN"), ("BR", "R$"), ("AR", "ARS"), ("CL", "CLP"), ("CO", "COL$"), ("PE", "S/."),
+    ("JP", "¥"), ("CN", "¥"), ("KR", "₩"), ("IN", "₹"), ("ID", "Rp"), ("TH", "฿"), ("VN", "₫"), ("PH", "₱"),
+    ("MY", "RM"), ("SG", "S$"), ("HK", "HK$"), ("TW", "NT$"), ("AU", "A$"), ("NZ", "NZ$"), ("ZA", "R"),
+]
 
 @MainActor
 final class Model: ObservableObject {
@@ -165,9 +173,11 @@ struct ContentView: View {
                     ForEach([0, 25, 50, 75, 90], id: \.self) { Text($0 == 0 ? m.s.anyDiscount : "−\($0)%").tag($0) }
                 }.frame(width: 190)
                 Spacer()
-                Picker("", selection: $m.country) {
-                    ForEach(regions, id: \.code) { Text($0.code).tag($0.code) }
-                }.labelsHidden().frame(width: 70).help(m.s.region)
+                Picker(m.s.region, selection: $m.country) {
+                    ForEach(regions, id: \.code) { r in
+                        Text("\(m.lang.locale.localizedString(forRegionCode: r.code) ?? r.code) (\(r.symbol))").tag(r.code)
+                    }
+                }.frame(width: 260).help(m.s.region)
                 Picker("", selection: $sort) { ForEach(Sort.allCases, id: \.self) { Text($0.title(m.s)) } }
                     .labelsHidden().frame(width: 130)
             }
