@@ -1,0 +1,7 @@
+.build/
+DealRadar.app/
+DealRadar.zip
+Resources/AppIcon.iconset/
+.DS_Store
+*.xcodeproj
+xcuserdata/
