@@ -46,13 +46,61 @@ final class Model: ObservableObject {
     @Published var updated: Date?
     private var next = 0
     private var generation = 0
+    private(set) var loadedKey: String?   // the server query and filters the current list was built from
 
     var canLoadMore: Bool { next < total && !loading }
     var scanned: Int { next }
     var hasFilters: Bool { !minPrice.isEmpty || !maxPrice.isEmpty || minDiscount != 0 || genre != 0 || !minYear.isEmpty || !maxYear.isEmpty || !query.isEmpty }
     func resetFilters() { minPrice = ""; maxPrice = ""; minDiscount = 0; genre = 0; minYear = ""; maxYear = ""; query = "" }
 
-    func reload() async { next = 0; deals = []; await loadMore() }
+    var queryKey: String { "\(minPrice)|\(maxPrice)|\(minDiscount)|\(country)|\(genre)|\(query)|\(lang.rawValue)|\(minYear)|\(maxYear)" }
+
+    /// Starts the list over. Only for a new query: it empties the list, so the scroll position is lost.
+    func reload() async { loadedKey = queryKey; next = 0; deals = []; await loadMore() }
+
+    /// `.task` can run again for an unchanged query; that must not reset the list.
+    func reloadIfChanged() async { if queryKey != loadedKey { await reload() } }
+
+    /// Periodic update: re-reads the pages already loaded and swaps them in at once, so the list stays where it is.
+    func refresh() async {
+        guard !loading else { return }
+        if deals.isEmpty { await reload(); return }
+        generation += 1
+        let gen = generation
+        loading = true
+        defer { if gen == generation { loading = false } }
+        let target = next
+        var fresh: [Deal] = [], seen = Set<Int>(), position = 0, count = total
+        do {
+            repeat {
+                let page = try await fetch(start: position)
+                guard gen == generation else { return }
+                fresh += matching(page.deals).filter { seen.insert($0.id).inserted }
+                position = page.nextStart; count = page.total
+                if page.deals.isEmpty { break }
+            } while position < target && position < count
+            deals = fresh; next = position; total = count; updated = Date(); error = nil
+        } catch {
+            // keep showing the old list; the next timer tick tries again
+        }
+    }
+
+    private func fetch(start: Int) async throws -> DealsPage {
+        let tag = genre == 0 ? nil : genre
+        let term = query.trimmingCharacters(in: .whitespaces)
+        return term.isEmpty
+            ? try await Steam.discounted(country: country, language: lang.steamLanguage, minDiscount: minDiscount, tagID: tag, start: start)
+            : try await Steam.search(term: term, country: country, language: lang.steamLanguage, tagID: tag, start: start)
+    }
+
+    /// Price, year and discount are filtered here (see loadMore).
+    private func matching(_ page: [Deal]) -> [Deal] {
+        let lo = Int(minPrice).map { $0 * 100 }, hi = Int(maxPrice).map { $0 * 100 }
+        let y0 = Int(minYear), y1 = Int(maxYear)
+        return page.filter { d in d.discountPct >= minDiscount
+            && (lo.map { d.finalCents >= $0 } ?? true) && (hi.map { d.finalCents <= $0 } ?? true)
+            && (y0 == nil || (d.year ?? 0) >= y0!) && (y1 == nil || (d.year ?? 9999) <= y1!) }
+    }
 
     /// Loads pages until ~100 games match the price/year range (or the page limit is hit).
     func loadMore() async {
@@ -60,26 +108,20 @@ final class Model: ObservableObject {
         let gen = generation
         loading = true; error = nil
         defer { if gen == generation { loading = false } }
-        let lo = Int(minPrice).map { $0 * 100 }, hi = Int(maxPrice).map { $0 * 100 }
-        let y0 = Int(minYear), y1 = Int(maxYear)
         var found = 0, pages = 0
+        var seen = Set(deals.map(\.id))   // pages can overlap when popularity shifts; List needs unique ids
         do {
             while found < Steam.pageSize, pages < 30, pages == 0 || next < total {
-                let tag = genre == 0 ? nil : genre
-                let term = query.trimmingCharacters(in: .whitespaces)
-                let page = term.isEmpty
-                    ? try await Steam.discounted(country: country, language: lang.steamLanguage, minDiscount: minDiscount, tagID: tag, start: next)
-                    : try await Steam.search(term: term, country: country, language: lang.steamLanguage, tagID: tag, start: next)
+                let page = try await fetch(start: next)
                 guard gen == generation else { return }
-                let matches = page.deals.filter { d in d.discountPct >= minDiscount
-                    && (lo.map { d.finalCents >= $0 } ?? true) && (hi.map { d.finalCents <= $0 } ?? true)
-                    && (y0 == nil || (d.year ?? 0) >= y0!) && (y1 == nil || (d.year ?? 9999) <= y1!) }
+                let matches = matching(page.deals).filter { seen.insert($0.id).inserted }
                 deals += matches; found += matches.count; pages += 1
                 total = page.total; next = page.nextStart; updated = Date()
                 if page.deals.isEmpty { break }
             }
         } catch {
             guard gen == generation else { return }
+            loadedKey = nil
             self.error = error.localizedDescription
         }
     }
@@ -157,12 +199,11 @@ struct ContentView: View {
                 }
             }
         }
-        .task { await m.reload() }
-        .onReceive(timer) { _ in Task { await m.reload() } }
+        .onReceive(timer) { _ in Task { await m.refresh() } }
         // reload when filters change (with a short debounce)
-        .task(id: "\(m.minPrice)|\(m.maxPrice)|\(m.minDiscount)|\(m.country)|\(m.genre)|\(m.query)|\(m.lang.rawValue)|\(m.minYear)|\(m.maxYear)") {
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            if !Task.isCancelled { await m.reload() }
+        .task(id: m.queryKey) {
+            if m.loadedKey != nil { try? await Task.sleep(nanoseconds: 600_000_000) }
+            if !Task.isCancelled { await m.reloadIfChanged() }
         }
         .frame(minWidth: 880, minHeight: 520)
     }
